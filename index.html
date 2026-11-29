@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мир Денди - Выживание</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            background: #0a0e27;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+            max-width: 100%;
+            max-height: 100%;
+        }
+
+        .menu-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .menu-screen.hidden {
+            display: none;
+        }
+
+        .game-title {
+            font-size: clamp(2em, 8vw, 4em);
+            color: #fff;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.5);
+            margin-bottom: 20px;
+            text-align: center;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .menu-button {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a6f);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            margin: 10px;
+            font-size: clamp(1em, 3vw, 1.5em);
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .menu-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+        }
+
+        .currency-display {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: #ffd700;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 1.2em;
+            font-weight: bold;
+            z-index: 50;
+        }
+
+        .shop-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: none;
+            flex-direction: column;
+            padding: 20px;
+            z-index: 90;
+            overflow-y: auto;
+        }
+
+        .shop-screen.active {
+            display: flex;
+        }
+
+        .shop-title {
+            color: #ffd700;
+            font-size: 2em;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .characters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .character-card {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            border-radius: 15px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 3px solid transparent;
+        }
+
+        .character-card:hover {
+            transform: scale(1.05);
+            border-color: #ffd700;
+        }
+
+        .character-card.selected {
+            border-color: #00ff00;
+            background: linear-gradient(135deg, #1e5128, #2d6a4f);
+        }
+
+        .character-card.locked {
+            opacity: 0.6;
+        }
+
+        .char-icon {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            margin: 0 auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5em;
+        }
+
+        .char-name {
+            color: white;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .char-price {
+            color: #ffd700;
+            font-size: 0.9em;
+        }
+
+        .char-owned {
+            color: #00ff00;
+            font-size: 0.9em;
+        }
+
+        .map-selection {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            flex-direction: column;
+            padding: 20px;
+            z-index: 85;
+            overflow-y: auto;
+        }
+
+        .map-selection.active {
+            display: flex;
+        }
+
+        .maps-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: 20px auto;
+        }
+
+        .map-card {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 3px solid transparent;
+        }
+
+        .map-card:hover {
+            transform: scale(1.05);
+            border-color: #00d4ff;
+        }
+
+        .map-icon {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        .map-name {
+            color: white;
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .map-desc {
+            color: #aaa;
+            font-size: 0.9em;
+        }
+
+        .game-ui {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .health-bar {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 25px;
+            z-index: 50;
+        }
+
+        .health-text {
+            color: #ff4444;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .wave-info {
+            position: fixed;
+            top: 70px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 25px;
+            color: #00d4ff;
+            font-size: 1em;
+            z-index: 50;
+        }
+
+        .score-display {
+            position: fixed;
+            top: 120px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 20px;
+            border-radius: 25px;
+            color: #00ff00;
+            font-size: 1em;
+            z-index: 50;
+        }
+
+        .mobile-controls {
+            position: fixed;
+            bottom: 20px;
+            left: 0;
+            width: 100%;
+            display: none;
+            justify-content: space-between;
+            padding: 0 20px;
+            z-index: 50;
+            pointer-events: auto;
+        }
+
+        .control-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            border: 3px solid rgba(255, 255, 255, 0.5);
+            color: white;
+            font-size: 2em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        .control-btn:active {
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        .movement-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-buttons {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 50;
+            pointer-events: auto;
+        }
+
+        .action-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: rgba(255, 100, 100, 0.3);
+            border: 3px solid rgba(255, 100, 100, 0.6);
+            color: white;
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        .action-btn:active {
+            background: rgba(255, 100, 100, 0.5);
+        }
+
+        @media (max-width: 768px) {
+            .mobile-controls {
+                display: flex;
+            }
+            .action-buttons {
+                display: flex;
+            }
+        }
+
+        .quests-panel {
+            position: fixed;
+            top: 170px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            border-radius: 15px;
+            color: white;
+            max-width: 250px;
+            z-index: 50;
+            display: none;
+        }
+
+        .quest-item {
+            margin: 10px 0;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+
+        .quest-completed {
+            color: #00ff00;
+            text-decoration: line-through;
+        }
+
+        .game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 95;
+        }
+
+        .game-over.active {
+            display: flex;
+        }
+
+        .game-over-title {
+            color: #ff4444;
+            font-size: 3em;
+            margin-bottom: 20px;
+        }
+
+        .final-score {
+            color: #ffd700;
+            font-size: 1.5em;
+            margin-bottom: 30px;
+        }
+
+        .back-btn {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 10px;
+        }
+
+        .instructions {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 0.9em;
+            z-index: 50;
+            display: none;
+        }
+
+        @media (min-width: 769px) {
+            .instructions {
+                display: block;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div class="menu-screen" id="mainMenu">
+            <h1 class="game-title">&#x1F3AE; МИР ДЕНДИ &#x1F3AE;</h1>
+            <p style="color: white; font-size: 1.2em; margin-bottom: 30px;">Выживание от монстров</p>
+            <button class="menu-button" onclick="showMapSelection()">&#x1F5FA;&#xFE0F; ИГРАТЬ</button>
+            <button class="menu-button" onclick="showShop()">&#x1F6D2; МАГАЗИН</button>
+            <button class="menu-button" onclick="showInstructions()">&#x2753; КАК ИГРАТЬ</button>
+        </div>
+
+        <div class="map-selection" id="mapSelection">
+            <h2 class="shop-title">&#x1F5FA;&#xFE0F; ВЫБЕРИТЕ КАРТУ</h2>
+            <div class="maps-grid">
+                <div class="map-card" onclick="startGame('forest')">
+                    <div class="map-icon">&#x1F332;</div>
+                    <div class="map-name">Тёмный Лес</div>
+                    <div class="map-desc">Загадочный лес с опасными существами</div>
+                </div>
+                <div class="map-card" onclick="startGame('city')">
+                    <div class="map-icon">&#x1F3D9;&#xFE0F;</div>
+                    <div class="map-name">Заброшенный Город</div>
+                    <div class="map-desc">Руины цивилизации, полные угроз</div>
+                </div>
+                <div class="map-card" onclick="startGame('desert')">
+                    <div class="map-icon">&#x1F3DC;&#xFE0F;</div>
+                    <div class="map-name">Пустыня Смерти</div>
+                    <div class="map-desc">Жаркая пустыня с древними монстрами</div>
+                </div>
+                <div class="map-card" onclick="startGame('castle')">
+                    <div class="map-icon">&#x1F3F0;</div>
+                    <div class="map-name">Замок Теней</div>
+                    <div class="map-desc">Мрачный замок с тёмной магией</div>
+                </div>
+            </div>
+            <button class="menu-button" onclick="backToMenu()" style="margin-top: 30px;">&#x2B05;&#xFE0F; НАЗАД</button>
+        </div>
+
+        <div class="shop-screen" id="shopScreen">
+            <h2 class="shop-title">&#x1F6D2; МАГАЗИН ПЕРСОНАЖЕЙ</h2>
+            <div class="characters-grid" id="charactersGrid"></div>
+            <button class="menu-button" onclick="backToMenu()" style="margin-top: 30px;">&#x2B05;&#xFE0F; НАЗАД</button>
+        </div>
+
+        <canvas id="gameCanvas"></canvas>
+
+        <div class="game-ui" id="gameUI" style="display: none;">
+            <div class="currency-display">&#x1F4B0; Ихор: <span id="ichorAmount">0</span></div>
+            <div class="health-bar">&#x2764;&#xFE0F; Здоровье: <span class="health-text" id="healthDisplay">100</span></div>
+            <div class="wave-info">&#x1F30A; Волна: <span id="waveDisplay">1</span></div>
+            <div class="score-display">&#x2B50; Очки: <span id="scoreDisplay">0</span></div>
+            
+            <div class="quests-panel" id="questsPanel">
+                <h3 style="margin-bottom: 10px;">&#x1F4CB; ЗАДАНИЯ</h3>
+                <div id="questsList"></div>
+            </div>
+
+            <div class="instructions">
+                WASD или стрелки - движение<br>
+                Пробел - атака<br>
+                E - подобрать предмет
+            </div>
+        </div>
+
+        <div class="mobile-controls" id="mobileControls">
+            <div class="movement-controls">
+                <button class="control-btn" ontouchstart="mobileMove('left')" ontouchend="mobileStop()" onmousedown="mobileMove('left')" onmouseup="mobileStop()">&#x25C0;</button>
+                <button class="control-btn" ontouchstart="mobileMove('up')" ontouchend="mobileStop()" onmousedown="mobileMove('up')" onmouseup="mobileStop()">&#x25B2;</button>
+                <button class="control-btn" ontouchstart="mobileMove('down')" ontouchend="mobileStop()" onmousedown="mobileMove('down')" onmouseup="mobileStop()">&#x25BC;</button>
+                <button class="control-btn" ontouchstart="mobileMove('right')" ontouchend="mobileStop()" onmousedown="mobileMove('right')" onmouseup="mobileStop()">&#x25B6;</button>
+            </div>
+        </div>
+
+        <div class="action-buttons" id="actionButtons">
+            <button class="action-btn" ontouchstart="mobileAttack()" onmousedown="mobileAttack()">&#x2694;&#xFE0F;</button>
+            <button class="action-btn" ontouchstart="mobilePickup()" onmousedown="mobilePickup()">&#x1F4E6;</button>
+        </div>
+
+        <div class="game-over" id="gameOver">
+            <h2 class="game-over-title">GAME OVER</h2>
+            <div class="final-score">
+                <p>Волна: <span id="finalWave">0</span></p>
+                <p>Очки: <span id="finalScore">0</span></p>
+                <p>Заработано ихора: <span id="earnedIchor">0</span></p>
+            </div>
+            <button class="back-btn" onclick="backToMenu()">&#x1F3E0; В ГЛАВНОЕ МЕНЮ</button>
+            <button class="back-btn" onclick="restartGame()">&#x1F504; ИГРАТЬ СНОВА</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let gameState = 'menu';
+        let player = null;
+        let monsters = [];
+        let projectiles = [];
+        let items = [];
+        let particles = [];
+        let currentMap = null;
+        let wave = 1;
+        let score = 0;
+        let gameRunning = false;
+        let keys = {};
+        let mobileDirection = null;
+        
+        let playerData = {
+            ichor: 100,
+            ownedCharacters: ['warrior'],
+            selectedCharacter: 'warrior',
+            quests: []
+        };
+
+        const characters = [
+            { id: 'warrior', name: 'Воин', icon: '\u2694\uFE0F', color: '#ff6b6b', price: 0, health: 100, speed: 5, damage: 20 },
+            { id: 'mage', name: 'Маг', icon: '\uD83D\uDD2E', color: '#9b59b6', price: 150, health: 80, speed: 4, damage: 30 },
+            { id: 'archer', name: 'Лучник', icon: '\uD83C\uDFF9', color: '#2ecc71', price: 200, health: 90, speed: 6, damage: 25 },
+            { id: 'knight', name: 'Рыцарь', icon: '\uD83D\uDEE1\uFE0F', color: '#3498db', price: 300, health: 120, speed: 4, damage: 22 },
+            { id: 'ninja', name: 'Ниндзя', icon: '\uD83E\uDD77', color: '#2c3e50', price: 400, health: 70, speed: 7, damage: 28 },
+            { id: 'wizard', name: 'Волшебник', icon: '\uD83E\uDDD9', color: '#e74c3c', price: 500, health: 75, speed: 5, damage: 35 },
+            { id: 'paladin', name: 'Паладин', icon: '\u2728', color: '#f39c12', price: 600, health: 130, speed: 4, damage: 24 },
+            { id: 'assassin', name: 'Убийца', icon: '\uD83D\uDDE1\uFE0F', color: '#8e44ad', price: 700, health: 65, speed: 8, damage: 32 }
+        ];
+
+        const maps = {
+            forest: { name: 'Тёмный Лес', bg: '#0a2f0a', monsterTypes: ['slime', 'wolf', 'treant'] },
+            city: { name: 'Заброшенный Город', bg: '#2c3e50', monsterTypes: ['zombie', 'mutant', 'robot'] },
+            desert: { name: 'Пустыня Смерти', bg: '#d4a574', monsterTypes: ['scorpion', 'mummy', 'sandworm'] },
+            castle: { name: 'Замок Теней', bg: '#1a1a2e', monsterTypes: ['ghost', 'vampire', 'demon'] }
+        };
+
+        const monsterTypes = {
+            slime: { name: 'Слайм', color: '#00ff00', size: 20, health: 30, speed: 2, damage: 5, reward: 10 },
+            wolf: { name: 'Волк', color: '#8b4513', size: 25, health: 50, speed: 4, damage: 10, reward: 15 },
+            treant: { name: 'Энт', color: '#228b22', size: 35, health: 80, speed: 1.5, damage: 15, reward: 25 },
+            zombie: { name: 'Зомби', color: '#556b2f', size: 25, health: 40, speed: 2.5, damage: 8, reward: 12 },
+            mutant: { name: 'Мутант', color: '#ff4500', size: 30, health: 60, speed: 3, damage: 12, reward: 20 },
+            robot: { name: 'Робот', color: '#708090', size: 28, health: 70, speed: 2, damage: 14, reward: 22 },
+            scorpion: { name: 'Скорпион', color: '#8b0000', size: 22, health: 35, speed: 3.5, damage: 9, reward: 13 },
+            mummy: { name: 'Мумия', color: '#f4a460', size: 26, health: 55, speed: 2.5, damage: 11, reward: 18 },
+            sandworm: { name: 'Песчаный Червь', color: '#daa520', size: 40, health: 90, speed: 2, damage: 16, reward: 28 },
+            ghost: { name: 'Призрак', color: '#e0e0e0', size: 24, health: 45, speed: 4, damage: 10, reward: 16 },
+            vampire: { name: 'Вампир', color: '#8b0000', size: 27, health: 65, speed: 3.5, damage: 13, reward: 21 },
+            demon: { name: 'Демон', color: '#ff0000', size: 32, health: 85, speed: 3, damage: 17, reward: 30 }
+        };
+
+        const questTemplates = [
+            { type: 'kill', target: 10, description: 'Убейте 10 монстров', reward: 50 },
+            { type: 'survive', target: 5, description: 'Проживите 5 волн', reward: 100 },
+            { type: 'collect', target: 20, description: 'Соберите 20 предметов', reward: 75 },
+            { type: 'damage', target: 500, description: 'Нанесите 500 урона', reward: 80 }
+        ];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        class Player {
+            constructor(x, y, character) {
+                this.x = x;
+                this.y = y;
+                this.character = character;
+                this.size = 25;
+                this.health = character.health;
+                this.maxHealth = character.health;
+                this.speed = character.speed;
+                this.damage = character.damage;
+                this.color = character.color;
+                this.angle = 0;
+                this.attackCooldown = 0;
+            }
+
+            update() {
+                if (keys['w'] || keys['arrowup']) this.y -= this.speed;
+                if (keys['s'] || keys['arrowdown']) this.y += this.speed;
+                if (keys['a'] || keys['arrowleft']) this.x -= this.speed;
+                if (keys['d'] || keys['arrowright']) this.x += this.speed;
+
+                if (mobileDirection) {
+                    switch(mobileDirection) {
+                        case 'up': this.y -= this.speed; break;
+                        case 'down': this.y += this.speed; break;
+                        case 'left': this.x -= this.speed; break;
+                        case 'right': this.x += this.speed; break;
+                    }
+                }
+
+                this.x = Math.max(this.size, Math.min(canvas.width - this.size, this.x));
+                this.y = Math.max(this.size, Math.min(canvas.height - this.size, this.y));
+
+                if (this.attackCooldown > 0) this.attackCooldown--;
+            }
+
+            draw() {
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.beginPath();
+                ctx.ellipse(this.x, this.y + this.size/2, this.size/2, this.size/4, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size/2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = 'white';
+                ctx.beginPath();
+                ctx.arc(this.x - 5, this.y - 3, 4, 0, Math.PI * 2);
+                ctx.arc(this.x + 5, this.y - 3, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = 'black';
+                ctx.beginPath();
+                ctx.arc(this.x - 5, this.y - 3, 2, 0, Math.PI * 2);
+                ctx.arc(this.x + 5, this.y - 3, 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.font = '20px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(this.character.icon, this.x, this.y + 5);
+            }
+
+            attack() {
+                if (this.attackCooldown <= 0) {
+                    projectiles.push(new Projectile(this.x, this.y, this.angle, this.damage));
+                    this.attackCooldown = 20;
+                    
+                    for (let i = 0; i < 5; i++) {
+                        particles.push(new Particle(this.x, this.y, this.color));
+                    }
+                }
+            }
+
+            takeDamage(damage) {
+                this.health -= damage;
+                if (this.health < 0) this.health = 0;
+                
+                for (let i = 0; i < 8; i++) {
+                    particles.push(new Particle(this.x, this.y, '#ff0000'));
+                }
+            }
+        }
+
+        class Monster {
+            constructor(x, y, type) {
+                this.x = x;
+                this.y = y;
+                this.type = type;
+                this.data = monsterTypes[type];
+                this.size = this.data.size;
+                this.health = this.data.health;
+                this.maxHealth = this.data.health;
+                this.speed = this.data.speed;
+                this.damage = this.data.damage;
+                this.color = this.data.color;
+            }
+
+            update() {
+                const dx = player.x - this.x;
+                const dy = player.y - this.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance > 0) {
+                    this.x += (dx / distance) * this.speed;
+                    this.y += (dy / distance) * this.speed;
+                }
+
+                if (distance < this.size + player.size) {
+                    player.takeDamage(this.damage);
+                    this.x -= (dx / distance) * this.speed * 2;
+                    this.y -= (dy / distance) * this.speed * 2;
+                }
+            }
+
+            draw() {
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.beginPath();
+                ctx.ellipse(this.x, this.y + this.size/2, this.size/2, this.size/4, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size/2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#ff0000';
+                ctx.beginPath();
+                ctx.arc(this.x - 5, this.y - 3, 3, 0, Math.PI * 2);
+                ctx.arc(this.x + 5, this.y - 3, 3, 0, Math.PI * 2);
+                ctx.fill();
+
+                const barWidth = 30;
+                const barHeight = 4;
+                ctx.fillStyle = 'red';
+                ctx.fillRect(this.x - barWidth/2, this.y - this.size/2 - 10, barWidth, barHeight);
+                ctx.fillStyle = 'green';
+                ctx.fillRect(this.x - barWidth/2, this.y - this.size/2 - 10, barWidth * (this.health / this.maxHealth), barHeight);
+            }
+
+            takeDamage(damage) {
+                this.health -= damage;
+                
+                for (let i = 0; i < 3; i++) {
+                    particles.push(new Particle(this.x, this.y, this.color));
+                }
+            }
+        }
+
+        class Projectile {
+            constructor(x, y, angle, damage) {
+                this.x = x;
+                this.y = y;
+                this.angle = angle;
+                this.speed = 8;
+                this.damage = damage;
+                this.size = 5;
+                this.lifetime = 60;
+            }
+
+            update() {
+                this.x += Math.cos(this.angle) * this.speed;
+                this.y += Math.sin(this.angle) * this.speed;
+                this.lifetime--;
+            }
+
+            draw() {
+                ctx.fillStyle = '#ffff00';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = 'rgba(255, 255, 0, 0.3)';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size * 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        class Item {
+            constructor(x, y, type) {
+                this.x = x;
+                this.y = y;
+                this.type = type;
+                this.size = 15;
+                this.bobOffset = 0;
+            }
+
+            update() {
+                this.bobOffset += 0.1;
+            }
+
+            draw() {
+                const bobY = Math.sin(this.bobOffset) * 3;
+                
+                ctx.fillStyle = this.getColor();
+                ctx.beginPath();
+                ctx.arc(this.x, this.y + bobY, this.size/2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = this.getColor() + '40';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y + bobY, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            getColor() {
+                switch(this.type) {
+                    case 'health': return '#ff4444';
+                    case 'ichor': return '#ffd700';
+                    case 'power': return '#00d4ff';
+                    default: return '#ffffff';
+                }
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 4;
+                this.vy = (Math.random() - 0.5) * 4;
+                this.life = 30;
+                this.color = color;
+                this.size = Math.random() * 4 + 2;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.life--;
+                this.size *= 0.95;
+            }
+
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.globalAlpha = this.life / 30;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        function showShop() {
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('shopScreen').classList.add('active');
+            renderShop();
+        }
+
+        function showMapSelection() {
+            document.getElementById('mainMenu').classList.add('hidden');
+            document.getElementById('mapSelection').classList.add('active');
+        }
+
+        function backToMenu() {
+            document.getElementById('mainMenu').classList.remove('hidden');
+            document.getElementById('shopScreen').classList.remove('active');
+            document.getElementById('mapSelection').classList.remove('active');
+            document.getElementById('gameUI').style.display = 'none';
+            document.getElementById('gameOver').classList.remove('active');
+            document.getElementById('mobileControls').style.display = 'none';
+            document.getElementById('actionButtons').style.display = 'none';
+            gameState = 'menu';
+            gameRunning = false;
+        }
+
+        function showInstructions() {
+            alert('Управление:\n\nПК:\nWASD или стрелки - движение\nПробел - атака\nE - подобрать предмет\n\nТелефон:\nИспользуйте кнопки на экране');
+        }
+
+        function renderShop() {
+            const grid = document.getElementById('charactersGrid');
+            grid.innerHTML = '';
+            
+            characters.forEach(char => {
+                const card = document.createElement('div');
+                card.className = 'character-card';
+                
+                const isOwned = playerData.ownedCharacters.includes(char.id);
+                const isSelected = playerData.selectedCharacter === char.id;
+                
+                if (isSelected) card.classList.add('selected');
+                if (!isOwned) card.classList.add('locked');
+                
+                card.innerHTML = '<div class="char-icon" style="background: ' + char.color + '">' + char.icon + '</div>' +
+                    '<div class="char-name">' + char.name + '</div>' +
+                    '<div class="char-stats">\u2764\uFE0F ' + char.health + ' | \u26A1 ' + char.speed + ' | \u2694\uFE0F ' + char.damage + '</div>' +
+                    (isOwned ? 
+                        (isSelected ? '<div class="char-owned">\u2713 ВЫБРАН</div>' : '<div class="char-owned">\u2713 КУПЛЕНО</div>') :
+                        '<div class="char-price">\uD83D\uDCB0 ' + char.price + ' ихора</div>'
+                    );
+                
+                card.onclick = () => selectOrBuyCharacter(char);
+                grid.appendChild(card);
+            });
+        }
+
+        function selectOrBuyCharacter(char) {
+            const isOwned = playerData.ownedCharacters.includes(char.id);
+            
+            if (isOwned) {
+                playerData.selectedCharacter = char.id;
+                renderShop();
+            } else if (playerData.ichor >= char.price) {
+                playerData.ichor -= char.price;
+                playerData.ownedCharacters.push(char.id);
+                playerData.selectedCharacter = char.id;
+                updateCurrencyDisplay();
+                renderShop();
+                alert('Персонаж "' + char.name + '" куплен!');
+            } else {
+                alert('Недостаточно ихора! Нужно: ' + char.price + ', у вас: ' + playerData.ichor);
+            }
+        }
+
+        function startGame(mapName) {
+            currentMap = maps[mapName];
+            document.getElementById('mapSelection').classList.remove('active');
+            document.getElementById('gameUI').style.display = 'block';
+            
+            if (window.innerWidth <= 768) {
+                document.getElementById('mobileControls').style.display = 'flex';
+                document.getElementById('actionButtons').style.display = 'flex';
+            }
+            
+            initGame();
+        }
+
+        function initGame() {
+            const char = characters.find(c => c.id === playerData.selectedCharacter);
+            player = new Player(canvas.width / 2, canvas.height / 2, char);
+            
+            monsters = [];
+            projectiles = [];
+            items = [];
+            particles = [];
+            wave = 1;
+            score = 0;
+            gameRunning = true;
+            gameState = 'playing';
+            
+            generateQuests();
+            
+            updateUI();
+            gameLoop();
+            
+            spawnMonsters();
+        }
+
+        function generateQuests() {
+            playerData.quests = [];
+            const numQuests = Math.min(3, questTemplates.length);
+            const shuffled = [...questTemplates].sort(() => Math.random() - 0.5);
+            
+            for (let i = 0; i < numQuests; i++) {
+                playerData.quests.push({
+                    ...shuffled[i],
+                    progress: 0,
+                    completed: false
+                });
+            }
+            
+            updateQuestsDisplay();
+        }
+
+        function updateQuestsDisplay() {
+            const panel = document.getElementById('questsPanel');
+            const list = document.getElementById('questsList');
+            panel.style.display = 'block';
+            list.innerHTML = '';
+            
+            playerData.quests.forEach(quest => {
+                const div = document.createElement('div');
+                div.className = 'quest-item' + (quest.completed ? ' quest-completed' : '');
+                div.textContent = quest.description + ' (' + quest.progress + '/' + quest.target + ')';
+                list.appendChild(div);
+            });
+        }
+
+        function updateQuest(type, amount) {
+            playerData.quests.forEach(quest => {
+                if (!quest.completed && quest.type === type) {
+                    quest.progress += amount;
+                    if (quest.progress >= quest.target) {
+                        quest.completed = true;
+                        playerData.ichor += quest.reward;
+                        updateCurrencyDisplay();
+                        alert('Задание выполнено! +' + quest.reward + ' ихора');
+                    }
+                    updateQuestsDisplay();
+                }
+            });
+        }
+
+        function spawnMonsters() {
+            if (!gameRunning) return;
+            
+            const count = 3 + wave * 2;
+            const types = currentMap.monsterTypes;
+            
+            for (let i = 0; i < count; i++) {
+                setTimeout(() => {
+                    if (!gameRunning) return;
+                    
+                    const type = types[Math.floor(Math.random() * types.length)];
+                    const angle = Math.random() * Math.PI * 2;
+                    const distance = Math.max(canvas.width, canvas.height) / 2 + 50;
+                    const x = player.x + Math.cos(angle) * distance;
+                    const y = player.y + Math.sin(angle) * distance;
+                    
+                    monsters.push(new Monster(x, y, type));
+                }, i * 500);
+            }
+        }
+
+        function spawnItem(x, y) {
+            const rand = Math.random();
+            let type;
+            
+            if (rand < 0.4) type = 'ichor';
+            else if (rand < 0.7) type = 'health';
+            else type = 'power';
+            
+            items.push(new Item(x, y, type));
+        }
+
+        function updateUI() {
+            document.getElementById('ichorAmount').textContent = playerData.ichor;
+            document.getElementById('healthDisplay').textContent = Math.ceil(player.health);
+            document.getElementById('waveDisplay').textContent = wave;
+            document.getElementById('scoreDisplay').textContent = score;
+        }
+
+        function updateCurrencyDisplay() {
+            document.getElementById('ichorAmount').textContent = playerData.ichor;
+        }
+
+        function mobileMove(direction) {
+            mobileDirection = direction;
+        }
+
+        function mobileStop() {
+            mobileDirection = null;
+        }
+
+        function mobileAttack() {
+            if (player && gameRunning) {
+                let nearestMonster = null;
+                let nearestDist = Infinity;
+                
+                monsters.forEach(monster => {
+                    const dist = Math.sqrt(
+                        Math.pow(monster.x - player.x, 2) + 
+                        Math.pow(monster.y - player.y, 2)
+                    );
+                    if (dist < nearestDist) {
+                        nearestDist = dist;
+                        nearestMonster = monster;
+                    }
+                });
+                
+                if (nearestMonster) {
+                    player.angle = Math.atan2(nearestMonster.y - player.y, nearestMonster.x - player.x);
+                }
+                
+                player.attack();
+            }
+        }
+
+        function mobilePickup() {
+            if (player && gameRunning) {
+                items = items.filter(item => {
+                    const dist = Math.sqrt(
+                        Math.pow(item.x - player.x, 2) + 
+                        Math.pow(item.y - player.y, 2)
+                    );
+                    
+                    if (dist < 50) {
+                        collectItem(item);
+                        return false;
+                    }
+                    return true;
+                });
+            }
+        }
+
+        function collectItem(item) {
+            switch(item.type) {
+                case 'health':
+                    player.health = Math.min(player.maxHealth, player.health + 20);
+                    break;
+                case 'ichor':
+                    playerData.ichor += 5;
+                    updateCurrencyDisplay();
+                    updateQuest('collect', 1);
+                    break;
+                case 'power':
+                    player.damage += 5;
+                    setTimeout(() => player.damage -= 5, 10000);
+                    break;
+            }
+            updateUI();
+        }
+
+        function gameLoop() {
+            if (!gameRunning) return;
+            
+            ctx.fillStyle = currentMap.bg;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < canvas.width; x += 50) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+            
+            items.forEach(item => {
+                item.update();
+                item.draw();
+            });
+            
+            items = items.filter(item => {
+                const dist = Math.sqrt(
+                    Math.pow(item.x - player.x, 2) + 
+                    Math.pow(item.y - player.y, 2)
+                );
+                
+                if (dist < 30) {
+                    collectItem(item);
+                    return false;
+                }
+                return true;
+            });
+            
+            player.update();
+            player.draw();
+            
+            projectiles = projectiles.filter(proj => {
+                proj.update();
+                proj.draw();
+                
+                let hit = false;
+                monsters.forEach(monster => {
+                    const dist = Math.sqrt(
+                        Math.pow(proj.x - monster.x, 2) + 
+                        Math.pow(proj.y - monster.y, 2)
+                    );
+                    
+                    if (dist < monster.size/2 + proj.size) {
+                        monster.takeDamage(proj.damage);
+                        hit = true;
+                        updateQuest('damage', proj.damage);
+                    }
+                });
+                
+                return !hit && proj.lifetime > 0 && 
+                       proj.x > 0 && proj.x < canvas.width && 
+                       proj.y > 0 && proj.y < canvas.height;
+            });
+            
+            monsters = monsters.filter(monster => {
+                monster.update();
+                monster.draw();
+                
+                if (monster.health <= 0) {
+                    playerData.ichor += monster.data.reward;
+                    score += monster.data.reward * 10;
+                    updateCurrencyDisplay();
+                    updateUI();
+                    updateQuest('kill', 1);
+                    
+                    if (Math.random() < 0.3) {
+                        spawnItem(monster.x, monster.y);
+                    }
+                    
+                    return false;
+                }
+                return true;
+            });
+            
+            particles = particles.filter(particle => {
+                particle.update();
+                particle.draw();
+                return particle.life > 0;
+            });
+            
+            if (monsters.length === 0 && gameRunning) {
+                wave++;
+                updateUI();
+                updateQuest('survive', 1);
+                setTimeout(spawnMonsters, 2000);
+            }
+            
+            if (player.health <= 0) {
+                gameOver();
+                return;
+            }
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            const earnedIchor = Math.floor(score / 10);
+            playerData.ichor += earnedIchor;
+            
+            document.getElementById('finalWave').textContent = wave;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('earnedIchor').textContent = earnedIchor;
+            document.getElementById('gameOver').classList.add('active');
+            document.getElementById('mobileControls').style.display = 'none';
+            document.getElementById('actionButtons').style.display = 'none';
+            
+            updateCurrencyDisplay();
+        }
+
+        function restartGame() {
+            document.getElementById('gameOver').classList.remove('active');
+            initGame();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+            
+            if (e.code === 'Space' && gameRunning) {
+                e.preventDefault();
+                player.attack();
+            }
+            
+            if (e.key.toLowerCase() === 'e' && gameRunning) {
+                mobilePickup();
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (player && gameRunning) {
+                const rect = canvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+                player.angle = Math.atan2(mouseY - player.y, mouseX - player.x);
+            }
+        });
+
+        canvas.addEventListener('click', () => {
+            if (player && gameRunning) {
+                player.attack();
+            }
+        });
+
+        function saveGame() {
+            localStorage.setItem('dendiWorld', JSON.stringify(playerData));
+        }
+
+        function loadGame() {
+            const saved = localStorage.getItem('dendiWorld');
+            if (saved) {
+                playerData = JSON.parse(saved);
+            }
+        }
+
+        setInterval(saveGame, 5000);
+
+        loadGame();
+        updateCurrencyDisplay();
+    </script>
+</body>
+</html>
